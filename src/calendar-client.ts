@@ -374,6 +374,13 @@ export class CalendarClient {
             return response.json();
         }
 
+        // The backend requires non-null start/end/timezone fields on every event PUT
+        // (UpdateEventRequest builds a DTO with non-nullable strings), but ignores them
+        // for todos. The webapp sends the due date as start/end; we do the same and
+        // fall back to a fixed datetime when the task has no due date.
+        const due = dueDate ?? event.due_date ?? "";
+        const startEnd = due ? (due.length === 10 ? `${due} 00:00:00` : due) : "1970-01-01 00:00:00";
+
         const body: Record<string, any> = {
             id: parseInt(eventId),
             calendar_id: calendarId ?? event.calendar_id,
@@ -385,6 +392,10 @@ export class CalendarClient {
             progress: progress ?? event.progress ?? 0,
             priority: priority ?? event.priority ?? 0,
             ...(event.private !== undefined ? {private: event.private} : {}),
+            start: startEnd,
+            end: startEnd,
+            timezone_start: "UTC",
+            timezone_end: "UTC",
             alarms: [],
             attachments: [],
             ...(done !== undefined ? {done} : {}),

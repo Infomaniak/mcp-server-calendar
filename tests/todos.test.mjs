@@ -363,6 +363,60 @@ describe("updateEvent tasks (issue #73)", () => {
         }
     });
 
+    test("the full task PUT always carries the start/end/timezones the backend requires", async () => {
+        const putBodies = [];
+        const restore = stubFetch(async (url, options) => {
+            const u = String(url);
+            if (options?.method === "PUT" && /\/calendar\/pim\/event\/\d+$/.test(u)) {
+                putBodies.push(JSON.parse(options.body));
+                return jsonResponse({result: "success", data: {}});
+            }
+            if (/\/calendar\/pim\/event\/\d+$/.test(u)) {
+                return jsonResponse({result: "success", data: {...existingTodo, due_date: null}});
+            }
+            return jsonResponse({data: {calendars: [{id: 1, default: true}]}});
+        });
+
+        try {
+            const client = new CalendarClient("mock-token");
+            await client.updateEvent("7", "Nouveau titre");
+
+            const body = putBodies[0];
+            assert.strictEqual(body.start, "1970-01-01 00:00:00");
+            assert.strictEqual(body.end, "1970-01-01 00:00:00");
+            assert.strictEqual(body.timezone_start, "UTC");
+            assert.strictEqual(body.timezone_end, "UTC");
+            assert.ok(!("due_date" in body), "no due date stays absent");
+        } finally {
+            restore();
+        }
+    });
+
+    test("the full task PUT derives start/end from the due date", async () => {
+        const putBodies = [];
+        const restore = stubFetch(async (url, options) => {
+            const u = String(url);
+            if (options?.method === "PUT" && /\/calendar\/pim\/event\/\d+$/.test(u)) {
+                putBodies.push(JSON.parse(options.body));
+                return jsonResponse({result: "success", data: {}});
+            }
+            if (/\/calendar\/pim\/event\/\d+$/.test(u)) {
+                return jsonResponse({result: "success", data: existingTodo});
+            }
+            return jsonResponse({data: {calendars: [{id: 1, default: true}]}});
+        });
+
+        try {
+            const client = new CalendarClient("mock-token");
+            await client.updateEvent("7", undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, "2027-01-15");
+
+            assert.strictEqual(putBodies[0].start, "2027-01-15 00:00:00");
+            assert.strictEqual(putBodies[0].end, "2027-01-15 00:00:00");
+        } finally {
+            restore();
+        }
+    });
+
     test("done can be combined with a title change", async () => {
         const putBodies = [];
         const restore = stubFetch(todoPutHandler([], putBodies));
