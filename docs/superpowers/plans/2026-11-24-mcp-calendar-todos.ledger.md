@@ -29,3 +29,18 @@ Final: minor (deferred): branches non testées (description seule, progress+titl
 Final: minor (deferred): erreur listTodos sans `await response.text()` (cohérence avec l'ancien listEvents, mais moins diagnostiquable).
 Final: minor (deferred): updateEvent à 11 params positionnels (transposition notifyAttendees/done invisible au typage) — futur refactor options object.
 
+## Smoke test live (2026-12-08, batterie MCP sur la vraie API)
+
+Create todo (due/priority/progress) ✓, list ✓, get ✓, coche via todo-progression ✓,
+progression seule (completed omis) ✓. Découvert : le PUT complet todo → 500
+`unexpected_error` sur TOUTES les variantes (y compris no-op sur une tâche du front).
+
+Root cause (bisect curl + sources ws-ng) : `UpdateEventRequest::getEventFields()` → DTO
+`EventFields` aux champs `start`/`end`/`timezone_start`/`timezone_end` non nullables ;
+absents du body → TypeError PHP → 500 (la validation passe car absents). Le front évite
+le piège en forçant `task.start = task.end = dueDate` (event.ts:270-272) ; sans due date
+le front lui-même échoue (422). Fix TDD (2 tests RED→GREEN) : le PUT complet todo envoie
+toujours start/end (due dérivée, fallback 1970-01-01) + timezone_* UTC — valeurs ignorées
+par la branche todo du contrôleur. E2E live post-fix : renommage avec/sans due ✓, due
+changeante ✓. Suite 61/61.
+

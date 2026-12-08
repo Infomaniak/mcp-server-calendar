@@ -25,6 +25,15 @@ et front `calendar.api.service.ts`).
 - Update : `PUT /1/calendar/pim/event/{id}` avec `done` (bool) → `STATUS: COMPLETED` /
   `NEEDS-ACTION`. `progress` + `priority` requis à nouveau si type=todo. Piège : le PUT
   complet réinitialise les alarmes du todo (absentes de la forme JSON, non préservables).
+- Piège validé live (smoke test 2026-12-08) : `UpdateEventRequest::getEventFields()`
+  construit un DTO `EventFields` aux propriétés `start`/`end`/`timezone_start`/
+  `timezone_end` **non nullables**, exécuté pour tout type. Un PUT sans ces champs passe
+  la validation (absents ≠ mal formattés) puis lève un PHP TypeError → 500
+  `unexpected_error`. Le front s'en tire car `mapTask` force `task.start = task.end =
+  dueDate` (event.ts:270-272). Notre client envoie donc toujours `start`/`end` (dérivés
+  de la due date, fallback `1970-01-01 00:00:00` si absente — valeurs ignorées par la
+  branche todo du contrôleur) et `timezone_*: "UTC"`. Corollaire : le front ne sait pas
+  éditer une tâche sans due date (422/500) ; notre client, si.
 - Endpoint dédié checkbox : `PUT /1/calendar/pim/event/{id}/todo-progression` avec
   `{progression, completed}` — ne touche que PERCENT-COMPLETE et STATUS, zéro effet de
   bord. C'est ce que le front utilise (`calendar.api.service.ts:371-374`).
