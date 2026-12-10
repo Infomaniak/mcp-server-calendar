@@ -33,21 +33,30 @@ MCP Server for the Calendar API.
    - Create a event in your calendar
    - Required inputs:
       - `title` (string): The event title
-      - `start` (string, events only): The event starting date (eg. 2025-05-28 12:00:00)
-      - `end` (string, events only): The event ending date (eg. 2025-05-28 13:00:00)
+      - `start` (string): The event starting date (eg. 2025-05-28 12:00:00)
+      - `end` (string): The event ending date (eg. 2025-05-28 13:00:00)
    - Optional inputs:
-      - `type` (string): `"event"` (default) or `"todo"` to create a task. Tasks have no start/end; set `due_date` instead
-      - `due_date` (string, tasks only): Due date `YYYY-MM-DD` or `YYYY-MM-DD HH:mm:ss`
-      - `priority` (number, tasks only): Task priority 0-10, 0 = none (default 0)
-      - `progress` (number, tasks only): Task progression in percent (default 0)
       - `description` (string): Event description
       - `attendees` (string): JSON array of attendee emails. The organizer is added as accepted alongside them; an empty list creates the event without attendees
       - `rrule` (string): Recurrence rule in RFC 5545 format (e.g. `FREQ=WEEKLY;INTERVAL=1;BYDAY=MO`, `FREQ=DAILY`, `FREQ=MONTHLY;BYMONTHDAY=15`)
       - `calendar_id` (string): Calendar identifier (defaults to primary calendar if omitted)
-   - Returns: The created event or task
-   - Notes: Attendees listed in `attendees` receive an actionable invitation email (accept/decline in one click). Attendees and recurrence are ignored for tasks.
+   - Returns: The created event
+   - Notes: Attendees listed in `attendees` receive an actionable invitation email (accept/decline in one click). To create a task (to-do), use `calendar_create_todo` instead.
 
-6. `calendar_update_event`
+6. `calendar_create_todo`
+   - Create a task (to-do) in your calendar
+   - Required inputs:
+      - `title` (string): The task title
+   - Optional inputs:
+      - `description` (string): Task description
+      - `due_date` (string): Due date `YYYY-MM-DD` or `YYYY-MM-DD HH:mm:ss`
+      - `priority` (number): Task priority 0-10, 0 = none (default 0)
+      - `progress` (number): Task progression in percent (default 0)
+      - `calendar_id` (string): Calendar identifier (defaults to primary calendar if omitted)
+   - Returns: The created task
+   - Notes: Tasks have no start/end; they use `due_date` instead. Mark a task done with `calendar_update_event` (`done`), read tasks with `calendar_list_todos`.
+
+7. `calendar_update_event`
    - Update an existing event or task in your calendar. The object's own type decides the behavior and cannot be changed; pass `type` to fail fast if the object is not the expected kind
    - Required inputs:
       - `event_id` (string): The ID of the event or task to update
@@ -70,7 +79,7 @@ MCP Server for the Calendar API.
    - Returns: The updated event or task
    - Notes: Updating a task's title/description/due date/priority/calendar rewrites the task (its reminders are reset — the API does not expose them). Marking a task done/not done with `done` (optionally with `progress`) touches nothing else.
 
-7. `calendar_delete_event`
+8. `calendar_delete_event`
    - Delete an event from your calendar
    - Required inputs:
       - `event_id` (string): The ID of the event to delete
