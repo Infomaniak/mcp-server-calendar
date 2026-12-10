@@ -190,11 +190,7 @@ export class CalendarClient {
         return result;
     }
 
-    async createEvent(title: string, start: string | undefined, end: string | undefined, description: string | undefined, attendees: string | undefined, rrule: string | undefined, calendarId?: string, type: string = "event", dueDate?: string, priority?: number, progress?: number): Promise<any> {
-        if (type === "todo") {
-            return this.createTodo(title, description, dueDate, priority, progress, calendarId);
-        }
-
+    async createEvent(title: string, start: string | undefined, end: string | undefined, description: string | undefined, attendees: string | undefined, rrule: string | undefined, calendarId?: string): Promise<any> {
         if (!start || !end) {
             throw new Error("start and end are required for events");
         }
@@ -243,7 +239,7 @@ export class CalendarClient {
         return response.json();
     }
 
-    private async createTodo(title: string, description: string | undefined, dueDate: string | undefined, priority: number | undefined, progress: number | undefined, calendarId?: string): Promise<any> {
+    async createTodo(title: string, description: string | undefined, dueDate: string | undefined, priority: number | undefined, progress: number | undefined, calendarId?: string): Promise<any> {
         let calendar;
         if (calendarId) {
             calendar = {id: calendarId};

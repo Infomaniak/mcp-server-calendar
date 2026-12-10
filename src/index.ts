@@ -111,8 +111,8 @@ server.tool(
         rrule: z.string().describe("Recurrence rule in RFC 5545 format, e.g. FREQ=WEEKLY;INTERVAL=1;BYDAY=MO or FREQ=DAILY or FREQ=MONTHLY;BYMONTHDAY=15. Use empty string to remove recurrence. (events only, ignored for tasks)").optional(),
         calendar_id: z.string().describe("Calendar ID (events and tasks; optional, uses default if not provided)").optional(),
     },
-    async ({title, start, end, description, attendees, rrule, calendar_id, type, due_date, priority, progress}) => {
-        const response = await calendarClient.createEvent(title, start, end, description, attendees, rrule, calendar_id, type, due_date, priority, progress);
+    async ({title, start, end, description, attendees, rrule, calendar_id}) => {
+        const response = await calendarClient.createEvent(title, start, end, description, attendees, rrule, calendar_id);
 
         return {
             content: [{type: "text", text: JSON.stringify(response.data)}],

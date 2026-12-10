@@ -60,7 +60,7 @@ describe("listTodos (issue #73)", () => {
     });
 });
 
-describe("createEvent tasks (issue #73)", () => {
+describe("task and event creation (issue #73)", () => {
     const todoPostHandler = (postBodies, urls) => async (url, options) => {
         urls.push(String(url));
         if (options?.method === "POST" && String(url).includes("/calendar/pim/event")) {
@@ -70,14 +70,14 @@ describe("createEvent tasks (issue #73)", () => {
         return jsonResponse({data: {calendars: [{id: 1, default: true}]}});
     };
 
-    test("type=todo posts a task body without start/end and without profile lookup", async () => {
+    test("createTodo posts a task body without start/end and without profile lookup", async () => {
         const postBodies = [];
         const urls = [];
         const restore = stubFetch(todoPostHandler(postBodies, urls));
 
         try {
             const client = new CalendarClient("mock-token");
-            await client.createEvent("Envoyer l'assurance", undefined, undefined, "le document", undefined, undefined, undefined, "todo", "2026-12-01");
+            await client.createTodo("Envoyer l'assurance", "le document", "2026-12-01");
 
             const body = postBodies[0];
             assert.strictEqual(body.type, "todo");
@@ -98,13 +98,13 @@ describe("createEvent tasks (issue #73)", () => {
         }
     });
 
-    test("type=todo keeps explicit progress and priority", async () => {
+    test("createTodo keeps explicit progress and priority", async () => {
         const postBodies = [];
         const restore = stubFetch(todoPostHandler(postBodies, []));
 
         try {
             const client = new CalendarClient("mock-token");
-            await client.createEvent("Tâche", undefined, undefined, undefined, undefined, undefined, undefined, "todo", undefined, 5, 80);
+            await client.createTodo("Tâche", undefined, undefined, 5, 80);
 
             assert.strictEqual(postBodies[0].progress, 80);
             assert.strictEqual(postBodies[0].priority, 5);
@@ -128,7 +128,7 @@ describe("createEvent tasks (issue #73)", () => {
         }
     });
 
-    test("creating an event without type keeps the event behavior", async () => {
+    test("createEvent posts an event body with start and end", async () => {
         const postBodies = [];
         const restore = stubFetch(todoPostHandler(postBodies, []));
 
