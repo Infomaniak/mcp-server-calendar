@@ -21,3 +21,24 @@ Task 1: complete (commits 8ead23e, tests: npm test → 61/61 PASS)
 Task 2: complete (commit e1d95ce ; pas de harness tool-level dans le repo, prévu au plan ;
 E2E live createTodo due datetime "2026-12-20 15:00:00" → créée, listée (due normalisée
 "2026-12-20" par l'API), priority/progress OK, suppression OK ; npm test → 61/61 PASS)
+
+Task 3: complete (commit b9bb2db docs, push, description PR #90 mise à jour, checks 4/4 verts)
+
+## Revue finale (sous-agent frais, 2026-12-10)
+
+Verdict : Approve — 0 critique, 0 important, 4 mineurs. Contrat vérifié contre les sources
+workspace-ng (todo-progression ne touche que PERCENT-COMPLETE/STATUS, DTO EventFields non
+nullable confirmé, regex due_date accepte les 2 formats, guard type intact). Review Focus :
+4/4 PASS. Honnêteté des tests : stubs fetch, corps réels, pas de mock interne.
+
+Final: minor (deferred): start/end encore .optional() dans le schéma MCP de
+calendar_create_event alors que leur describe dit "Required" (client LLM qui les omet =
+un aller-retour gaspillé, erreur runtime claire, jamais de tâche silencieuse).
+Final: minor (deferred): descriptions de calendar_get_event/calendar_delete_event sans
+mention des tâches alors qu'elles acceptent les IDs de tâches (découvrabilité LLM).
+Final: minor (deferred): due_date datetime acceptée à la création mais tronquée à la date
+au prochain PUT complet (backend stocke/retourne une date seule ; todos = all-day dans
+l'app, effet visible nul) — une clause README suffirait.
+Final: minor (deferred): pas de doc pour effacer une due date (due_date: "" marche,
+convention identique à rrule).
+
