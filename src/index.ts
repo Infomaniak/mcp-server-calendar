@@ -116,8 +116,8 @@ server.tool(
         calendar_id: z.string().describe("Calendar ID (events and tasks; optional, uses default if not provided)").optional(),
     },
     { readOnlyHint: false },
-    async ({title, start, end, description, attendees, rrule, calendar_id, type, due_date, priority, progress}) => {
-        const response = await calendarClient.createEvent(title, start, end, description, attendees, rrule, calendar_id, type, due_date, priority, progress);
+    async ({title, start, end, description, attendees, rrule, calendar_id}) => {
+        const response = await calendarClient.createEvent(title, start, end, description, attendees, rrule, calendar_id);
 
         return {
             content: [{type: "text", text: JSON.stringify(response.data)}],
