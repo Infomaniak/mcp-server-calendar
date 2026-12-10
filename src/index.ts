@@ -97,22 +97,38 @@ server.tool(
 
 server.tool(
     "calendar_create_event",
-    "Create a new Infomaniak calendar event or task (to-do). Events require start/end; tasks (type=todo) use due_date instead",
+    "Create a new Infomaniak calendar event. Events require start/end. To create a task (to-do), use calendar_create_todo instead",
     {
-        title: z.string().describe("Event or task title"),
-        start: z.string().describe("Event start time (Date time string). Required for events, ignored for tasks").optional(),
-        end: z.string().describe("Event end time (Date time string). Required for events, ignored for tasks").optional(),
-        type: z.enum(["event", "todo"]).describe('Object type. "event" (default) or "todo" to create a task. The type cannot be changed afterwards.').optional(),
-        due_date: z.string().describe('Task due date "YYYY-MM-DD" or "YYYY-MM-DD HH:mm:ss" (tasks only)').optional(),
-        priority: z.number().int().min(0).max(10).describe("Task priority 0-10, 0 = none (tasks only)").optional(),
-        progress: z.number().int().min(0).max(100).describe("Task progression in percent (tasks only)").optional(),
-        description: z.string().describe("Description (events and tasks)").optional(),
-        attendees: z.string().describe("List of attendee email addresses as a JSON array (events only, ignored for tasks). The organizer is added as accepted alongside them").optional(),
-        rrule: z.string().describe("Recurrence rule in RFC 5545 format, e.g. FREQ=WEEKLY;INTERVAL=1;BYDAY=MO or FREQ=DAILY or FREQ=MONTHLY;BYMONTHDAY=15. Use empty string to remove recurrence. (events only, ignored for tasks)").optional(),
-        calendar_id: z.string().describe("Calendar ID (events and tasks; optional, uses default if not provided)").optional(),
+        title: z.string().describe("Event title"),
+        start: z.string().describe("Event start time (Date time string). Required").optional(),
+        end: z.string().describe("Event end time (Date time string). Required").optional(),
+        description: z.string().describe("Event description").optional(),
+        attendees: z.string().describe("List of attendee email addresses as a JSON array. The organizer is added as accepted alongside them").optional(),
+        rrule: z.string().describe("Recurrence rule in RFC 5545 format, e.g. FREQ=WEEKLY;INTERVAL=1;BYDAY=MO or FREQ=DAILY or FREQ=MONTHLY;BYMONTHDAY=15. Use empty string to remove recurrence.").optional(),
+        calendar_id: z.string().describe("Calendar ID (optional, uses default if not provided)").optional(),
     },
     async ({title, start, end, description, attendees, rrule, calendar_id}) => {
         const response = await calendarClient.createEvent(title, start, end, description, attendees, rrule, calendar_id);
+
+        return {
+            content: [{type: "text", text: JSON.stringify(response.data)}],
+        };
+    }
+);
+
+server.tool(
+    "calendar_create_todo",
+    "Create a new Infomaniak calendar task (to-do). Tasks use a due date instead of start/end times",
+    {
+        title: z.string().describe("Task title"),
+        description: z.string().describe("Task description").optional(),
+        due_date: z.string().describe('Task due date "YYYY-MM-DD" or "YYYY-MM-DD HH:mm:ss"').optional(),
+        priority: z.number().int().min(0).max(10).describe("Task priority 0-10, 0 = none").optional(),
+        progress: z.number().int().min(0).max(100).describe("Task progression in percent").optional(),
+        calendar_id: z.string().describe("Calendar ID (optional, uses default if not provided)").optional(),
+    },
+    async ({title, description, due_date, priority, progress, calendar_id}) => {
+        const response = await calendarClient.createTodo(title, description, due_date, priority, progress, calendar_id);
 
         return {
             content: [{type: "text", text: JSON.stringify(response.data)}],
