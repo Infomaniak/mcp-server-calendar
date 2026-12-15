@@ -13,9 +13,10 @@ const packageJson = JSON.parse(
 );
 
 // Launches dist/index.js the way `npx` / MCP clients do: through a bin symlink,
-// then drives a minimal MCP `initialize` handshake over stdio and resolves with
-// the first JSON-RPC response (or null on timeout).
-function handshakeViaSymlink(timeoutMs = 8000) {
+// performs the MCP `initialize` handshake over stdio, then — when follow-up
+// requests are given — sends the `initialized` notification plus those requests
+// and resolves with the last JSON-RPC response (or null on timeout).
+function connectViaSymlink(followUpRequests = [], timeoutMs = 8000) {
     return new Promise((resolve) => {
         const linkDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-bin-"));
         const link = path.join(linkDir, "mcp-server-calendar");
@@ -27,7 +28,11 @@ function handshakeViaSymlink(timeoutMs = 8000) {
         });
 
         let stdout = "";
+        let initialized = false;
         let settled = false;
+        const lastId = followUpRequests.length
+            ? followUpRequests[followUpRequests.length - 1].id
+            : 1;
         const finish = (value) => {
             if (settled) return;
             settled = true;
@@ -46,7 +51,17 @@ function handshakeViaSymlink(timeoutMs = 8000) {
                 if (!trimmed) continue;
                 try {
                     const msg = JSON.parse(trimmed);
-                    if (msg.id === 1) finish(msg);
+                    if (msg.id === 1 && followUpRequests.length && !initialized) {
+                        initialized = true;
+                        child.stdin.write(JSON.stringify({
+                            jsonrpc: "2.0",
+                            method: "notifications/initialized",
+                        }) + "\n");
+                        for (const request of followUpRequests) {
+                            child.stdin.write(JSON.stringify(request) + "\n");
+                        }
+                    }
+                    if (msg.id === lastId) finish(msg);
                 } catch {}
             }
         });
@@ -70,7 +85,7 @@ function handshakeViaSymlink(timeoutMs = 8000) {
 
 describe("server startup", () => {
     it("responds to an MCP initialize handshake when launched via bin symlink", async () => {
-        const response = await handshakeViaSymlink();
+        const response = await connectViaSymlink();
         assert.ok(
             response,
             "server exited without answering initialize — main() did not connect the transport (bin-symlink entry-point bug)",
@@ -83,4 +98,39 @@ describe("server startup", () => {
         );
         assert.strictEqual(response.result.serverInfo.version, packageJson.version);
     });
+
+    it("declares MCP tool annotations for every tool", async () => {
+        const response = await connectViaSymlink([
+            { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+        ]);
+        const tools = response?.result?.tools;
+        assert.ok(tools, "tools/list should return tools");
+
+        for (const tool of tools) {
+            assert.ok(
+                tool.annotations,
+                `${tool.name} should declare annotations — clients treat tools without readOnlyHint as write actions`,
+            );
+        }
+
+        for (const [name, annotations] of Object.entries(EXPECTED_ANNOTATIONS)) {
+            const tool = tools.find((t) => t.name === name);
+            assert.ok(tool, `${name} should be listed`);
+            assert.deepStrictEqual(tool.annotations, annotations, `${name} annotations mismatch`);
+        }
+    });
 });
+
+// Clients (ChatGPT Work, Claude Desktop/Code, VS Code, …) use these hints to
+// decide which calls need approval; `readOnlyHint` defaults to false per the
+// MCP spec, so a missing annotation makes a read-only tool look like a write.
+const EXPECTED_ANNOTATIONS = {
+    calendar_list_calendars: { readOnlyHint: true, idempotentHint: true },
+    calendar_list_events: { readOnlyHint: true, idempotentHint: true },
+    calendar_get_event: { readOnlyHint: true, idempotentHint: true },
+
+    calendar_delete_event: { readOnlyHint: false, destructiveHint: true },
+
+    calendar_create_event: { readOnlyHint: false },
+    calendar_update_event: { readOnlyHint: false },
+};

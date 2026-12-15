@@ -39,6 +39,7 @@ server.tool(
     "calendar_list_calendars",
     "List all available Infomaniak calendars",
     {},
+    { readOnlyHint: true, idempotentHint: true },
     async () => {
         const response = await calendarClient.getCalendars();
 
@@ -56,6 +57,7 @@ server.tool(
         to: z.string().describe("End time (Date time string)"),
         calendar_id: z.string().describe("Calendar ID (optional, uses default if not provided)").optional(),
     },
+    { readOnlyHint: true, idempotentHint: true },
     async ({from, to, calendar_id}) => {
         const response = await calendarClient.listEvents(from, to, calendar_id);
 
@@ -71,6 +73,7 @@ server.tool(
     {
         event_id: z.string().describe("The ID of the event to retrieve"),
     },
+    { readOnlyHint: true, idempotentHint: true },
     async ({event_id}) => {
         const response = await calendarClient.getEvent(event_id);
 
@@ -92,6 +95,7 @@ server.tool(
         rrule: z.string().describe("Recurrence rule in RFC 5545 format, e.g. FREQ=WEEKLY;INTERVAL=1;BYDAY=MO or FREQ=DAILY or FREQ=MONTHLY;BYMONTHDAY=15. Use empty string to remove recurrence.").optional(),
         calendar_id: z.string().describe("Calendar ID (optional, uses default if not provided)").optional(),
     },
+    { readOnlyHint: false },
     async ({title, start, end, description, attendees, rrule, calendar_id}) => {
         const response = await calendarClient.createEvent(title, start, end, description, attendees, rrule, calendar_id);
 
@@ -115,6 +119,7 @@ server.tool(
         calendar_id: z.string().describe("Calendar ID (optional, uses event's calendar if not provided)").optional(),
         notify_attendees: z.boolean().describe("Send the updated invitation to attendees via email (imip). Defaults to false.").optional(),
     },
+    { readOnlyHint: false },
     async ({event_id, title, start, end, description, attendees, rrule, calendar_id, notify_attendees}) => {
         const response = await calendarClient.updateEvent(event_id, title, start, end, description, attendees, rrule, calendar_id, notify_attendees);
 
@@ -132,6 +137,7 @@ server.tool(
         calendar_id: z.string().describe("Calendar ID (optional, uses default if not provided)").optional(),
         notify_attendees: z.boolean().describe("Send a cancellation to attendees via email (imip). Defaults to false.").optional(),
     },
+    { readOnlyHint: false, destructiveHint: true },
     async ({event_id, calendar_id, notify_attendees}) => {
         const response = await calendarClient.deleteEvent(event_id, calendar_id, notify_attendees);
 
