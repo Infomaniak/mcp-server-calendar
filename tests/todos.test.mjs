@@ -22,7 +22,7 @@ describe("listTodos (issue #73)", () => {
         const restore = stubFetch(async (url) => {
             urls.push(String(url));
             if (String(url).includes("/calendar/pim/task")) {
-                return jsonResponse({result: "success", data: [{id: 7, type: "todo", title: "Tâche", done: false}]});
+                return jsonResponse({result: "success", data: [{id: 7, type: "todo", title: "Tâche", done: true, progress: 40, priority: 5, due_date: "2026-12-24"}]});
             }
             return jsonResponse({data: {calendars: [{id: 42, default: true}]}});
         });
@@ -33,6 +33,10 @@ describe("listTodos (issue #73)", () => {
 
             assert.ok(urls.some(u => u.includes("/calendar/pim/task?calendar_id=99")));
             assert.strictEqual(res.data[0].type, "todo");
+            assert.strictEqual(res.data[0].done, true, "the caller must see whether a task is done");
+            assert.strictEqual(res.data[0].progress, 40);
+            assert.strictEqual(res.data[0].priority, 5);
+            assert.strictEqual(res.data[0].due_date, "2026-12-24");
             assert.ok(!urls.some(u => u.includes("/calendar/pim/calendar")), "given calendar_id must not trigger a default lookup");
         } finally {
             restore();

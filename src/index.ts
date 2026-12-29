@@ -104,8 +104,8 @@ server.tool(
     "Create a new Infomaniak calendar event. Events require start/end. To create a task (to-do), use calendar_create_todo instead",
     {
         title: z.string().describe("Event title"),
-        start: z.string().describe("Event start time (Date time string). Required").optional(),
-        end: z.string().describe("Event end time (Date time string). Required").optional(),
+        start: z.string().describe("Event start time (Date time string). Required"),
+        end: z.string().describe("Event end time (Date time string). Required"),
         description: z.string().describe("Event description").optional(),
         attendees: z.string().describe("List of attendee email addresses as a JSON array. The organizer is added as accepted alongside them").optional(),
         rrule: z.string().describe("Recurrence rule in RFC 5545 format, e.g. FREQ=WEEKLY;INTERVAL=1;BYDAY=MO or FREQ=DAILY or FREQ=MONTHLY;BYMONTHDAY=15. Use empty string to remove recurrence.").optional(),
