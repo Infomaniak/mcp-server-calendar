@@ -128,9 +128,11 @@ const EXPECTED_ANNOTATIONS = {
     calendar_list_calendars: { readOnlyHint: true, idempotentHint: true },
     calendar_list_events: { readOnlyHint: true, idempotentHint: true },
     calendar_get_event: { readOnlyHint: true, idempotentHint: true },
+    calendar_list_todos: { readOnlyHint: true, idempotentHint: true },
 
     calendar_delete_event: { readOnlyHint: false, destructiveHint: true },
 
     calendar_create_event: { readOnlyHint: false },
+    calendar_create_todo: { readOnlyHint: false },
     calendar_update_event: { readOnlyHint: false },
 };
